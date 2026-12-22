@@ -6,6 +6,13 @@ const ctx = canvas.getContext("2d");
 canvas.width = window.innerWidth;
 canvas.height = window.innerHeight;
 
+let audioCtx;
+let analyzer;
+let data;
+let t = 0.0;
+let particles = []
+let maxSize = canvas.width / 128 * 10;
+
 window.addEventListener('resize', function () {
 	canvas.width = window.innerWidth;
 	canvas.height = window.innerHeight;
@@ -17,12 +24,24 @@ file.onchange = () => {
 	audio.src = URL.createObjectURL(file.files[0]);
 }
 
-let audioCtx;
-let analyzer;
-let data;
-let t = 0.0;
-let particles = []
-let maxSize = canvas.width / 128 * 10;
+window.addEventListener('drop', (e) => {
+	if ([...e.dataTransfer.items].some((item) => item.kind === "file")) {
+		e.preventDefault();
+		e.stopPropagation();
+		file.files = e.dataTransfer.files;
+		file.onchange.call();
+	}
+});
+
+
+window.addEventListener("dragover", (e) => {
+	const fileItems = [...e.dataTransfer.items].filter(
+		(item) => item.kind === "file",
+	);
+	if (fileItems.length > 0) {
+		e.preventDefault();
+	}
+});
 
 audio.onplay = () => {
 	if (!audioCtx) {
@@ -45,8 +64,7 @@ audio.onplay = () => {
 function draw() {
 	let dt = performance.now() - t;
 	const wrapT = 5000;
-	let r = dt % wrapT / wrapT * 360; // 0 - 1 every second (?) 
-	console.log(r);
+	let r = dt % wrapT / wrapT * 360; // 0 - 360 every wrapT ms
 	analyzer.getByteFrequencyData(data);
 
 	ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -63,7 +81,7 @@ function draw() {
 		if(data[i] > 0) {
 			const height = data[i];
 
-			ctx.fillStyle = `hsl(${360 - (height / 255 * 360)}, 80%, 60%)`;
+			ctx.fillStyle = `hsl(${360 - (height / 255 * 180)}, 80%, 60%)`;
 			let x = counter * barWidth;
 			let w = barWidth - 1;
 			let h = (height / 255) * canvas.height;
@@ -75,18 +93,19 @@ function draw() {
 	}
 
 	let rl = []
-	ctx.globalAlpha = 0.15;
+	ctx.globalAlpha = 0.2;
 	for (let i = 0; i < particles.length; i++) {
 		let p = particles[i];
 		p[0] += p[3] * 10;
 		p[1] -= p[4] * 10;
 		if (p[0] < 0 || p[0] > canvas.width || p[1] < 0 || p[1] > canvas.height) {rl.push(i);}
-		ctx.fillStyle = `hsl(${p[2] / 255 * 360}, 80%, 60%)`;
+		ctx.fillStyle = `hsl(${p[2] / 255 * 180}, 80%, 50%)`;
 		ctx.fillRect(p[0], p[1], p[2] / 255 * maxSize, p[2] / 255 * maxSize);
 	}
 	for (let i = 0; i < rl.length; i++) {
 		particles.splice(rl[i], 1);
 	}
+	rl = []
 	requestAnimationFrame(draw);
 }
 

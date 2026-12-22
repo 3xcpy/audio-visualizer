@@ -11,7 +11,7 @@ let analyzer;
 let data;
 let t = 0.0;
 let particles = []
-let maxSize = canvas.width / 128 * 10;
+let maxSize = canvas.width / 128 * 5;
 
 window.addEventListener('resize', function () {
 	canvas.width = window.innerWidth;
@@ -99,7 +99,7 @@ function draw() {
 		p[0] += p[3] * 10;
 		p[1] -= p[4] * 10;
 		if (p[0] < 0 || p[0] > canvas.width || p[1] < 0 || p[1] > canvas.height) {rl.push(i);}
-		ctx.fillStyle = `hsl(${p[2] / 255 * 180}, 80%, 50%)`;
+		ctx.fillStyle = `hsl(${p[2] / 255 * 180 - 90 % 360}, 80%, 50%)`;
 		ctx.fillRect(p[0], p[1], p[2] / 255 * maxSize, p[2] / 255 * maxSize);
 	}
 	for (let i = 0; i < rl.length; i++) {

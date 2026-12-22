@@ -6,6 +6,8 @@
 html, body {
 	width: 100%;
 	height: 100%;
+	background-color: black;
+	color: white;
 }
 
 #canvas {
@@ -19,8 +21,13 @@ html, body {
 }
 
 #overlay {
+	display: flex;
+	flex-flow: row wrap;
+	justify-content: space-between;
 	height: auto;
 	width: 80%;
 	margin: 0 auto;
 	padding: 20px;
+	background-color: white;
+	color: black;
 }

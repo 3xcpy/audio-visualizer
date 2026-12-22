@@ -9,6 +9,7 @@ canvas.height = window.innerHeight;
 window.addEventListener('resize', function () {
 	canvas.width = window.innerWidth;
 	canvas.height = window.innerHeight;
+	maxSize = canvas.width / 128 * 10;
 })
 
 file.onchange = () => {
@@ -20,6 +21,8 @@ let audioCtx;
 let analyzer;
 let data;
 let t = 0.0;
+let particles = []
+let maxSize = canvas.width / 128 * 10;
 
 audio.onplay = () => {
 	if (!audioCtx) {
@@ -40,24 +43,53 @@ audio.onplay = () => {
 }
 
 function draw() {
-	var dt = performance.now() - t;
+	let dt = performance.now() - t;
+	const wrapT = 5000;
+	let r = dt % wrapT / wrapT * 360; // 0 - 1 every second (?) 
+	console.log(r);
 	analyzer.getByteFrequencyData(data);
 
 	ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-	const barWidth = canvas.width / data.length;
 
+	let numBars = 0;
 	for (let i = 0; i < data.length; i++) {
-		const height = data[i] / 255 * canvas.height;
+		if (data[i] > 0) numBars++;
+	}
+	const barWidth = canvas.width / numBars;
+	let counter = 0;
+	ctx.globalAlpha = 1;
+	for (let i = 0; i < data.length; i++) {
+		if(data[i] > 0) {
+			const height = data[i];
 
-		ctx.fillStyle = `hsl(${i / data.length * 360 + 5}, 80%, ${(Math.sin(dt / 1000) / 2 + 0.5) * 100}%)`;
-		let x = i * barWidth;
-		let y = canvas.height - height;
-		let w = barWidth - 1;
-		let h = height;
-		ctx.fillRect(x, y, w, h);
+			ctx.fillStyle = `hsl(${360 - (height / 255 * 360)}, 80%, 60%)`;
+			let x = counter * barWidth;
+			let w = barWidth - 1;
+			let h = (height / 255) * canvas.height;
+			let y = canvas.height - h;
+			ctx.fillRect(x, y, w, h);
+			particles.push([canvas.width / 2, canvas.height / 2, height, Math.cos(deg2rad((counter / numBars * 360 + r) % 360)), Math.sin(deg2rad((counter/numBars * 360 + r) % 360))]);
+			counter++;
+		}
 	}
 
-	console.log(t);
+	let rl = []
+	ctx.globalAlpha = 0.15;
+	for (let i = 0; i < particles.length; i++) {
+		let p = particles[i];
+		p[0] += p[3] * 10;
+		p[1] -= p[4] * 10;
+		if (p[0] < 0 || p[0] > canvas.width || p[1] < 0 || p[1] > canvas.height) {rl.push(i);}
+		ctx.fillStyle = `hsl(${p[2] / 255 * 360}, 80%, 60%)`;
+		ctx.fillRect(p[0], p[1], p[2] / 255 * maxSize, p[2] / 255 * maxSize);
+	}
+	for (let i = 0; i < rl.length; i++) {
+		particles.splice(rl[i], 1);
+	}
 	requestAnimationFrame(draw);
+}
+
+function deg2rad(deg) {
+	return deg/360.0 * 2.0 * Math.PI;
 }
